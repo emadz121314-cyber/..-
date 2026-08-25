@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Birthday Shams</title>
+    <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Poppins:wght@800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #020202;
+            font-family: 'Poppins', sans-serif;
+            position: relative;
+        }
+
+        /* زر الإطلاق */
+        #startBtn {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            padding: 18px 40px;
+            font-size: 22px;
+            font-weight: 800;
+            color: #fff;
+            background: linear-gradient(45deg, #ff0055, #7600ff, #00d4ff);
+            background-size: 300% 300%;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            z-index: 1000;
+            box-shadow: 0 0 30px rgba(255, 0, 85, 0.6);
+            animation: gradientShift 4s ease infinite, pulse 2s infinite;
+            transition: all 0.3s ease;
+        }
+
+        #startBtn:hover {
+            transform: translate(-50%, -50%) scale(1.1);
+            box-shadow: 0 0 50px rgba(0, 212, 255, 0.9);
+        }
+
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.05); }
+        }
+
+        /* حاوية النص */
+        #mainContainer {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 10;
+            transition: all 1.5s ease-out;
+        }
+
+        #mainContainer.show {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        /* النص الرئيسي */
+        #greetingText {
+            text-align: center;
+            z-index: 15;
+            position: relative;
+        }
+
+        #greetingText h1 {
+            font-family: 'Great Vibes', cursive;
+            font-size: clamp(2.5rem, 8vw, 6.5rem);
+            background: linear-gradient(180deg, #ffe066 0%, #f5af19 50%, #e65c00 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 25px rgba(245, 175, 25, 0.6);
+            line-height: 1.2;
+            margin-bottom: 10px;
+        }
+
+        #greetingText h2 {
+            font-family: 'Poppins', sans-serif;
+            font-size: clamp(1.8rem, 6vw, 5rem);
+            letter-spacing: 4px;
+            color: #ffffff;
+            text-transform: uppercase;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.8), 0 0 40px rgba(255, 0, 128, 0.6);
+        }
+
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+
+        #balloonContainer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 20;
+            overflow: hidden;
+        }
+
+        .balloon-wrapper {
+            position: absolute;
+            width: 70px;
+            height: 120px;
+            animation: fall linear forwards;
+            filter: drop-shadow(0 10px 10px rgba(0,0,0,0.5));
+        }
+
+        .balloon-svg {
+            width: 100%;
+            height: 80px;
+            overflow: visible;
+        }
+
+        .string-path {
+            fill: none;
+            stroke: rgba(255, 255, 255, 0.6);
+            stroke-width: 1.5;
+            stroke-dasharray: 200;
+            animation: swayString 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes swayString {
+            0% { transform: rotate(-4deg); transform-origin: top center; }
+            100% { transform: rotate(4deg); transform-origin: top center; }
+        }
+
+        @keyframes fall {
+            0% { top: -130px; transform: translateX(0) rotate(0deg); opacity: 1; }
+            25% { transform: translateX(25px) rotate(6deg); }
+            50% { transform: translateX(-25px) rotate(-6deg); }
+            75% { transform: translateX(15px) rotate(3deg); }
+            100% { top: 108vh; transform: translateX(0) rotate(0deg); opacity: 0.95; }
+        }
+    </style>
+</head>
+<body>
+
+    <button id="startBtn">اضغط هنا المفاجأة! ✨</button>
+
+    <!-- رابط الأغنية - استبدله بالرابط المباشر الخاص بك -->
+    <audio id="bgMusic" src="https://files.catbox.moe/kb6vyx.mp3" preload="auto"></audio>
+
+    <div id="mainContainer">
+        <div id="greetingText">
+            <h1>Happy Birthday</h1>
+            <h2>SHAMS</h2>
+        </div>
+    </div>
+
+    <canvas id="fireworksCanvas"></canvas>
+    <div id="balloonContainer"></div>
+
+    <script>
+        const startBtn = document.getElementById('startBtn');
+        const mainContainer = document.getElementById('mainContainer');
+        const canvas = document.getElementById('fireworksCanvas');
+        const ctx = canvas.getContext('2d');
+        const balloonContainer = document.getElementById('balloonContainer');
+        const bgMusic = document.getElementById('bgMusic');
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        let particles = [];
+        let fireworks = [];
+
+        const colors = [
+            '#ff0055', '#00e5ff', '#ffbe00', '#00ff66', 
+            '#ff00ff', '#9d00ff', '#ffffff', '#ff4500'
+        ];
+
+        class Firework {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = canvas.height;
+                this.targetY = Math.random() * (canvas.height * 0.5) + 50;
+                this.speed = Math.random() * 3 + 7;
+                this.angle = Math.PI / 2 + (Math.random() - 0.5) * 0.2;
+                this.vx = Math.cos(this.angle) * this.speed;
+                this.vy = -Math.sin(this.angle) * this.speed;
+                this.color = colors[Math.floor(Math.random() * colors.length)];
+                this.exploded = false;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vy += 0.08;
+
+                if (this.vy >= -1 || this.y <= this.targetY) {
+                    this.exploded = true;
+                    this.explode();
+                }
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, 2.5, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+            }
+
+            explode() {
+                const particleCount = Math.floor(Math.random() * 40) + 70;
+                for (let i = 0; i < particleCount; i++) {
+                    particles.push(new Particle(this.x, this.y, this.color));
+                }
+            }
+        }
+
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 7 + 1;
+                this.vx = Math.cos(angle) * speed;
+                this.vy = Math.sin(angle) * speed;
+                this.alpha = 1;
+                this.friction = 0.95;
+                this.gravity = 0.12;
+                this.size = Math.random() * 2 + 1;
+            }
+
+            update() {
+                this.vx *= this.friction;
+                this.vy *= this.friction;
+                this.vy += this.gravity;
+                this.x += this.vx;
+                this.y += this.vy;
+                this.alpha -= 0.012;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.shadowBlur = 8;
+                ctx.shadowColor = this.color;
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function animate() {
+            ctx.fillStyle = 'rgba(2, 2, 2, 0.2)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            if (Math.random() < 0.08) {
+                fireworks.push(new Firework());
+            }
+
+            fireworks.forEach((fw, index) => {
+                fw.update();
+                fw.draw();
+                if (fw.exploded) fireworks.splice(index, 1);
+            });
+
+            particles.forEach((p, index) => {
+                p.update();
+                p.draw();
+                if (p.alpha <= 0) particles.splice(index, 1);
+            });
+
+            requestAnimationFrame(animate);
+        }
+
+        const balloonColors = [
+            { main: '#ff2a6d', dark: '#990033' },
+            { main: '#05d9e8', dark: '#006680' },
+            { main: '#ffc107', dark: '#997300' },
+            { main: '#00ff66', dark: '#008033' },
+            { main: '#d000ff', dark: '#660080' },
+            { main: '#ff5722', dark: '#992200' }
+        ];
+
+        function createBalloon() {
+            const wrapper = document.createElement('div');
+            wrapper.classList.add('balloon-wrapper');
+
+            const color = balloonColors[Math.floor(Math.random() * balloonColors.length)];
+            const balloonId = 'balloon-' + Math.random().toString(36).substr(2, 9);
+
+            wrapper.innerHTML = `
+                <svg class="balloon-svg" viewBox="0 0 100 130">
+                    <defs>
+                        <radialGradient id="grad-${balloonId}" cx="35%" cy="30%" r="65%">
+                            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.65"/>
+                            <stop offset="30%" stop-color="${color.main}"/>
+                            <stop offset="85%" stop-color="${color.dark}"/>
+                            <stop offset="100%" stop-color="#000000"/>
+                        </radialGradient>
+                    </defs>
+                    <path d="M 50,5 C 80,5 98,30 95,60 C 92,85 68,102 54,106 L 54,110 L 46,110 L 46,106 C 32,102 8,85 5,60 C 2,30 20,5 50,5 Z" fill="url(#grad-${balloonId})"/>
+                    <polygon points="43,110 57,110 50,116" fill="${color.dark}" />
+                    <ellipse cx="32" cy="28" rx="10" ry="18" fill="#ffffff" opacity="0.45" transform="rotate(-30 32 28)"/>
+                    <circle cx="23" cy="45" r="3" fill="#ffffff" opacity="0.3"/>
+                    <path class="string-path" d="M 50,116 Q 40,135 55,155 T 45,190" />
+                </svg>
+            `;
+
+            const startLeft = Math.random() * (window.innerWidth - 80);
+            const duration = Math.random() * 3 + 5.5;
+
+            wrapper.style.left = startLeft + 'px';
+            wrapper.style.animationDuration = duration + 's';
+
+            balloonContainer.appendChild(wrapper);
+
+            setTimeout(() => { wrapper.remove(); }, duration * 1000);
+        }
+
+        startBtn.addEventListener('click', () => {
+            startBtn.style.display = 'none';
+            mainContainer.classList.add('show');
+            
+            // تشغيل الأغنية فور الضغط
+            bgMusic.play().catch(e => console.log("خطأ في تشغيل الصوت: ", e));
+
+            animate();
+            setInterval(createBalloon, 380);
+        });
+    </script>
+</body>
+</html>
+
